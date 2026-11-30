@@ -1,6 +1,6 @@
 /* JPEG conversion without browser canvas; codec license in vendor/. */
 const window=self;
-importScripts('./vendor/jpeg-decoder.js','./vendor/jpeg-encoder.js');
+importScripts('./jpeg-decoder.js','./jpeg-encoder.js');
 self.onmessage=event=>{try{
  const original=window['jpeg-js'].decode(new Uint8Array(event.data),{useTArray:true,maxResolutionInMP:16,maxMemoryUsageInMB:128});
  if(original.exifBuffer)throw Error('native');
