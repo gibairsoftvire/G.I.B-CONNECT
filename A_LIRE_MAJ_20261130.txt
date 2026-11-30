@@ -1,0 +1,82 @@
+G.I.B. CONNECT — MISE À JOUR DU 30 NOVEMBRE 2026
+Base : archive GitHub du 16/11/2026, commit 08596ef0fa0721c9a3dd272f0ed61a443b4e31fc.
+
+OBJECTIF
+Notifications des nouveaux messages, annonces, sondages, événements/parties,
+terrains, salons de groupe et boutiques ; ouverture du contenu et anti-doublon.
+Nouveaux sondages : Classique (inchangé), Vêtements (1 à 4 articles, photos,
+tailles, quantités, prix facultatifs, totaux), Partie et Bricolage (1 à 9 dates,
+choix multiples, indisponibilité exclusive). Date limite pour les trois types
+spécialisés. Les limites d'articles/photos gardent les documents Firestore sous
+leur taille maximale. Les futurs modules G.I.B.rairie/GAMING ne sont pas présents
+dans cette source et ne sont donc pas encore raccordés.
+
+INSTALLATION — NE PAS SAUTER LES ÉTAPES 2 ET 3
+1. Sauvegarder le dépôt GitHub actuel, les règles Firestore réellement publiées
+   et le code/version du déploiement Apps Script existant. Ne pas supprimer
+   les données Firestore. Si le dépôt a changé depuis le ZIP fourni, fusionner
+   plutôt que remplacer les modifications plus récentes.
+2. Firebase > Firestore Database > Règles : comparer les règles en production
+   avec le fichier firestore.rules du ZIP ; conserver toute modification plus
+   récente spécifique à la production, puis publier les règles fusionnées.
+   Si la production correspond au ZIP source, utiliser le fichier firestore.rules
+   complet. Les anciens fichiers REGLES_* / FIREBASE_REGLES_* sont historiques :
+   ne pas les recopier à la place du fichier firestore.rules de cette mise à jour.
+   Facultatif mais conseillé : appliquer l'exemption d'index du champ articles
+   de la collection polls (firestore.indexes.json) sans supprimer les index existants.
+3. Google Apps Script : ouvrir LE PROJET ACTUEL des notifications, remplacer
+   le contenu de Code.gs par celui du ZIP, enregistrer. Déployer > Gérer les
+   déploiements > Modifier (crayon) > Nouvelle version > Déployer. Conserver
+   le même déploiement et son URL /exec ; ne pas effacer les propriétés de script
+   ni modifier le compte de service. Exécuter verifierConfiguration puis
+   installerSurveillance pour remettre en place le déclencheur chaque minute.
+   Le relais reçoit maintenant les publications et la surveillance récupère
+   les créations récentes, même lorsque le navigateur a été fermé.
+4. GitHub : remplacer à la racine du dépôt les fichiers suivants, et seulement
+   ceux-ci si tu souhaites une mise à jour minimale :
+   index.html
+   auth-helloasso-association-20261107.js
+   app-helloasso-association-20261107.js
+   push.js
+   sw.js
+   jpeg-worker.js
+   firestore.rules
+   firestore.indexes.json
+   Code.gs (copie de référence, ne remplace pas l'étape 3)
+   A_LIRE_MAJ_20261130.txt
+   Les autres fichiers du ZIP sont repris du dépôt source ; les workflows
+   HelloAsso, les secrets GitHub et les données ne sont pas modifiés.
+5. Attendre la publication GitHub Pages, fermer et rouvrir l'application.
+   Vérifier dans Profil que le service est activé et que les notifications
+   sont autorisées sur chaque appareil. Sur iPhone, utiliser la PWA installée.
+
+TESTS À EFFECTUER AVANT VALIDATION
+- Avec deux comptes et deux appareils, publier un sondage classique, un sondage
+  Vêtements, un sondage Partie et un sondage Bricolage ; tester les votes et
+  totaux, les photos, le refus après clôture, l'indisponibilité exclusive.
+- Publier annonce, événement, terrain, boutique et salon réservé ; vérifier
+  la notification sur appareil fermé, l'ouverture directe, les points rouges,
+  et l'absence de doublon après relance du déclencheur. Vérifier également que
+  l'appareil d'un membre suspendu ne reçoit pas les sondages/événements/salons,
+  et qu'un non-participant ne reçoit pas les notifications de salon privé.
+- Tester aussi les messages privés, les cotisations, la synchronisation HelloAsso
+  et la connexion de modérateur.
+
+PRÉFÉRENCES : les cases Messages, Nouveaux groupes et Annonces/sondages/
+événements/terrains/boutiques du profil restent respectées. L'auteur est exclu
+quand son identité est connue. Les annonces automatiques sans auteur peuvent
+être envoyées à tous les membres autorisés. Aucune donnée privée n'est affichée
+sur l'écran verrouillé. L'envoi immédiat est complété par une surveillance
+chaque minute des créations des dix dernières minutes (quotas applicables).
+Aucun service payant supplémentaire n'est ajouté ; les quotas existants restent
+applicables. La création de rubriques futures nécessitera de raccorder leurs
+collections et leurs règles de visibilité au relais.
+
+VALIDATION LOCALE : syntaxe JavaScript et Apps Script vérifiée avec Node ;
+ressources du cache présentes ; tests simulés du relais (droits, préférences,
+liens, anti-doublon, nouvelle tentative, rejet d'ancienne publication) réussis.
+Les règles n'ont pas été compilées dans Firebase, et aucun test réel sur
+Firebase, Apps Script ou téléphone n'a été effectué depuis cet environnement.
+Aucun déploiement effectué. Aucune garantie de fonctionnement en production
+avant les tests ci-dessus. En cas de problème, restaurer les fichiers GitHub,
+les règles Firestore et la version précédente du déploiement Apps Script.
