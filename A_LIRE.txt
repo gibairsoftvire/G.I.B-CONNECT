@@ -1,0 +1,5 @@
+Correctif suppression sondages — basé sur la MAJ du 30/11/2026.
+1. Sauvegarder puis publier firestore.rules dans Firebase si les règles actuelles correspondent à la MAJ du 30/11. Sinon fusionner uniquement allow delete: if admin(); dans polls/{id}/votes/{uid}.
+2. Remplacer les quatre fichiers index.html, auth-helloasso-association-20261107.js, app-helloasso-association-20261107.js et sw.js à la racine GitHub.
+3. Actualiser après publication. Tester avec un sondage fictif et un vote.
+Google Apps Script inchangé. Tests réels non effectués. Suppression limitée à 499 votes par opération.

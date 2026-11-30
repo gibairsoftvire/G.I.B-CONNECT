@@ -156,6 +156,7 @@ service cloud.firestore {
     function validVote(d,p){return d.keys().hasOnly(['choices','details']) && d.choices is list && d.choices.size()<=10 && d.choices.size()==d.choices.toSet().size() && d.choices.hasOnly(p.options) && (!('deadline' in p) || request.time<p.deadline) && (('pollType' in p && p.pollType=='vetements')?('details' in d && clothing(d,p)):(!('details' in d) && (!('pollType' in p) || !('Indisponible à toutes les dates' in d.choices) || d.choices.size()==1)));}
     allow read: if featureAccess();
     allow create, update: if participantMember() && featureAccess() && uid==request.auth.uid && validVote(request.resource.data,poll());
+    allow delete: if admin();
    }
   }
   match /pushDevices/{id} {
