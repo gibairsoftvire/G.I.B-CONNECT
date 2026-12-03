@@ -1,0 +1,16 @@
+G.I.B. CONNECT — V3 — 03/12/2026
+Correctif suivi des consultations, basé sur le ZIP source et le correctif notifications V2.
+
+1. FIREBASE (avant GitHub)
+Dans Firestore Database > Règles, sauvegarder les règles actuellement publiées.
+Comparer à firestore.rules fourni. Si des modifications ont été faites depuis le ZIP source, fusionner uniquement les 3 blocs consultations et les 2 autorisations list pour access et moderators. Sinon remplacer les règles par firestore.rules et Publier.
+Les lectures de la liste des comptes et des places de modérateurs sont désormais permises aux administrateurs et modérateurs authentifiés autorisés. Aucun nouveau droit de modification des comptes. Les consultations sont écrites uniquement pour son propre compte, une fois, avec heure serveur; seuls les administrateurs autorisés peuvent lister les consultations des autres.
+
+2. GITHUB
+Remplacer uniquement index.html, app-helloasso-association-20261107.js, auth-helloasso-association-20261107.js et sw.js à la racine. Conserver push.js, Code.gs et les autres fichiers V2. Aucun changement Apps Script dans V3 (V2 doit avoir été déployé auparavant).
+
+3. TESTS
+Ouvrir en navigation privée puis sur les téléphones. En mode admin, ouvrir Accueil ou Agenda et attendre l'apparition du bouton Suivi des consultations et réponses sur chaque publication. Faire consulter son titre par un membre pendant environ 1 seconde, puis vérifier le rapport en le rouvrant. Tester un vote, un OUI et un NON, une confirmation d'annonce, un compte suspendu et un membre non administrateur. Vérifier également l'envoi des notifications et les points rouges.
+Le rapport est une photographie des comptes actuellement autorisés et non archivés; il n'est pas une liste historique des destinataires. Les réponses et confirmations existantes sont prises en compte, mais les anciennes consultations sans réponse ne sont pas récupérables. Le titre visible ne prouve pas une lecture intégrale. Une connexion est nécessaire pour enregistrer une consultation. Le Commandant n'est pas tenu de répondre aux sondages ou événements. Le rapport est actualisé à chaque ouverture.
+Les relances ciblées, le tableau de diagnostic des droits et le tableau de suivi des notifications ne sont pas inclus dans cette version.
+Tests réalisés : syntaxe JavaScript et intégrité ZIP. Les règles et le fonctionnement réel doivent être validés sur Firebase et sur les téléphones; pas de déploiement réalisé ici.

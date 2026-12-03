@@ -19,7 +19,7 @@ service cloud.firestore {
    function valid(){return request.resource.data.enabled is bool && ((request.resource.data.role=='member' && request.resource.data.keys().hasOnly(['role','enabled'])) || (request.resource.data.role=='moderator' && request.resource.data.keys().hasOnly(['role','enabled','slot']) && slotBoundAfter(request.resource.data,uid)));}
    function ownInvite(){let invitation=get(/databases/$(database)/documents/invitations/$(request.auth.token.email.lower())).data;return signed() && uid==request.auth.uid && invited() && request.resource.data.enabled==true && request.resource.data.role==invitation.role && (invitation.role=='member' || (invitation.role=='moderator' && request.resource.data.slot==invitation.slot && getAfter(/databases/$(database)/documents/moderators/$(invitation.slot)).data.email==request.auth.token.email.lower()));}
    allow get: if signed() && (request.auth.uid == uid || owner());
-   allow list: if owner();
+   allow list: if admin();
    allow create: if valid() && (owner() || ownInvite());
    allow update: if valid() && ((owner() && uid!=request.auth.uid && resource.data.role!='owner') || (resource.data.role=='member' && resource.data.enabled==true && request.resource.data.role=='moderator' && ownInvite()) || (admin() && uid!=request.auth.uid && resource.data.role=='member' && resource.data.enabled==true && request.resource.data.role=='member' && request.resource.data.enabled==false && getAfter(/databases/$(database)/documents/archivedMembers/$(uid)).data.archived==true));
    allow delete: if owner() && uid!=request.auth.uid && resource.data.role!='owner';
@@ -27,7 +27,7 @@ service cloud.firestore {
   match /moderators/{slot} {
    function valid(){return slot in ['1','2','3','4','5','6'] && request.resource.data.keys().hasOnly(['email','uid']) && text(request.resource.data.email,254) && text(request.resource.data.uid,128);}
    allow get: if owner() || (signed() && (resource.data.uid==request.auth.uid || (request.auth.token.email_verified==true && resource.data.email==request.auth.token.email.lower())));
-   allow list: if owner();
+   allow list: if admin();
    allow create: if owner() && valid();
    allow update: if valid() && (owner() || (signed() && request.auth.token.email_verified==true && resource.data.email==request.auth.token.email.lower() && request.resource.data.email==resource.data.email && (resource.data.uid=='' || resource.data.uid==request.auth.uid) && request.resource.data.uid==request.auth.uid && invited() && invitedRole()=='moderator' && get(/databases/$(database)/documents/invitations/$(request.auth.token.email.lower())).data.slot==slot));
    allow delete: if owner();
@@ -90,6 +90,13 @@ service cloud.firestore {
    allow delete: if admin();
   }
   match /events/{id} {
+   match /consultations/{readerId} {
+    allow get: if featureAccess() && (request.auth.uid==readerId || admin());
+    allow list: if admin();
+    allow create: if featureAccess() && request.auth.uid==readerId && exists(/databases/$(database)/documents/events/$(id)) && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at==request.time;
+    allow update: if false;
+    allow delete: if admin();
+   }
    function validEvent(){return request.resource.data.keys().hasOnly(['name','type','date','time','place','terrainId','capacity','deadline','startsAt','closesAt','yesUids','endTime','security','equipment','instructionsVersion','instructionsUpdatedAt','instructionsEditor','endDate','endsAt','types','createdAt']) && text(request.resource.data.name,120) && request.resource.data.type in ['Partie','Réunion','Aménagement','Repas','Autre'] && (!('types' in request.resource.data) || (request.resource.data.types is list && request.resource.data.types.size()>=1 && request.resource.data.types.size()<=5 && request.resource.data.types.toSet().size()==request.resource.data.types.size() && request.resource.data.types.hasOnly(['Partie','Réunion','Aménagement','Repas','Autre']) && request.resource.data.types[0]==request.resource.data.type)) && text(request.resource.data.date,10) && text(request.resource.data.time,5) && text(request.resource.data.place,200) && text(request.resource.data.terrainId,100) && (!('endDate' in request.resource.data) || (text(request.resource.data.endDate,10) && request.resource.data.endDate>=request.resource.data.date)) && (!('endsAt' in request.resource.data) || (request.resource.data.endsAt is timestamp && request.resource.data.endsAt>=request.resource.data.startsAt)) && (!('security' in request.resource.data) || text(request.resource.data.security,3000)) && (!('equipment' in request.resource.data) || text(request.resource.data.equipment,3000)) && (!('endTime' in request.resource.data) || text(request.resource.data.endTime,5)) && (!('instructionsVersion' in request.resource.data) || request.resource.data.instructionsVersion is int) && (!('instructionsUpdatedAt' in request.resource.data) || request.resource.data.instructionsUpdatedAt is timestamp) && (!('instructionsEditor' in request.resource.data) || request.resource.data.instructionsEditor is string) && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp) && request.resource.data.capacity is int && request.resource.data.capacity>0 && request.resource.data.capacity<=500 && request.resource.data.yesUids is list && request.resource.data.yesUids.size()<=request.resource.data.capacity && request.resource.data.startsAt is timestamp && request.resource.data.closesAt is timestamp && request.resource.data.closesAt<request.resource.data.startsAt && text(request.resource.data.deadline,16);}
    function ownAttendance(){let before=resource.data.yesUids.toSet();let after=request.resource.data.yesUids.toSet();let r=getAfter(/databases/$(database)/documents/events/$(id)/rsvps/$(request.auth.uid)).data;return participantMember() && featureAccess() && request.time<resource.data.closesAt && request.time<resource.data.startsAt && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['yesUids']) && request.resource.data.yesUids is list && request.resource.data.yesUids.size()==after.size() && after.size()<=resource.data.capacity && after.difference(before).hasOnly([request.auth.uid]) && before.difference(after).hasOnly([request.auth.uid]) && r.at==request.time && ((r.response=='yes' && request.auth.uid in after) || (r.response=='no' && !(request.auth.uid in after)));}
    allow read: if featureAccess();
@@ -134,6 +141,13 @@ service cloud.firestore {
    }
   }
   match /announcements/{id} {
+   match /consultations/{readerId} {
+    allow get: if enabled() && (request.auth.uid==readerId || admin());
+    allow list: if admin();
+    allow create: if enabled() && request.auth.uid==readerId && exists(/databases/$(database)/documents/announcements/$(id)) && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at==request.time;
+    allow update: if false;
+    allow delete: if admin();
+   }
    allow read: if enabled();
    allow create, update: if admin() && request.resource.data.keys().hasOnly(['title','body','createdAt','createdBy']) && text(request.resource.data.title,120) && text(request.resource.data.body,2000);
    allow delete: if admin();
@@ -143,6 +157,13 @@ service cloud.firestore {
    }
   }
   match /polls/{id} {
+   match /consultations/{readerId} {
+    allow get: if featureAccess() && (request.auth.uid==readerId || admin());
+    allow list: if admin();
+    allow create: if featureAccess() && request.auth.uid==readerId && exists(/databases/$(database)/documents/polls/$(id)) && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at==request.time;
+    allow update: if false;
+    allow delete: if admin();
+   }
    function article(a){return a is map && a.keys().hasOnly(['sizes','max','price','image']) && a.sizes is list && a.sizes.size()>=1 && a.sizes.size()<=12 && a.sizes.toSet().size()==a.sizes.size() && a.max is int && a.max>=1 && a.max<=10 && text(a.price,20) && (a.price=='' || a.price.matches('[0-9]+([.][0-9]{1,2})?')) && text(a.image,200000) && (a.image=='' || a.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));}
    function specialized(d){return admin() && d.pollType in ['vetements','partie','bricolage'] && text(d.description,1000) && d.deadline is timestamp && d.deadline>request.time && ((d.pollType=='vetements' && d.articles is list && d.articles.size()==d.options.size() && d.articles.size()>=1 && d.articles.size()<=4 && article(d.articles[0]) && (d.articles.size()<2 || article(d.articles[1])) && (d.articles.size()<3 || article(d.articles[2])) && (d.articles.size()<4 || article(d.articles[3]))) || (d.pollType in ['partie','bricolage'] && !('articles' in d) && d.options.size()>=2 && d.options[d.options.size()-1]=='Indisponible à toutes les dates'));}
    function validPoll(d){return d.keys().hasOnly(['question','options','createdBy','createdAt','image','pollType','description','deadline','articles']) && d.createdBy==request.auth.uid && text(d.question,200) && d.question.size()>0 && validPhoto() && d.options is list && d.options.size()>=1 && d.options.size()<=10 && d.options.toSet().size()==d.options.size() && d.createdAt==request.time && ((!('pollType' in d) && !d.keys().hasAny(['description','deadline','articles']) && d.options.size()>=2) || ('pollType' in d && specialized(d)));}
