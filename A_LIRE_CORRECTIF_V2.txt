@@ -1,0 +1,7 @@
+G.I.B. CONNECT — correctif V2 du 03/12/2026
+Remplace le correctif précédent déjà installé.
+GitHub : remplacer index.html, app-helloasso-association-20261107.js, auth-helloasso-association-20261107.js, push.js, sw.js à la racine.
+Google Apps Script : remplacer le contenu de Code.gs par celui fourni, enregistrer puis Déployer > Gérer les déploiements > modifier le déploiement existant > Nouvelle version > Déployer. Conserver l'URL /exec et les propriétés du script. Ne pas créer un nouveau projet.
+Vérifier que le service global reste activé dans le profil Commandant. Aucune modification des règles Firebase nécessaire pour ce changement.
+Les anciens choix locaux sont effacés à la connexion, les préférences Firebase sont remises à true et le relais ne filtre plus sur ces préférences. Les droits, restrictions et cotisations restent appliqués. La demande système initiale reste nécessaire si jamais accordée. Les utilisateurs doivent ouvrir l'application actualisée au moins une fois pour réparer leur abonnement. Les notifications bloquées par le système restent bloquées. Le test local ne valide pas le relais distant.
+Tests : membre ayant anciennement désactivé dans l'application, membre bloqué au niveau système, message et sondage envoyés depuis un autre compte. Syntaxe vérifiée, pas de test réel ni de déploiement effectué. Tableau administrateur non inclus.

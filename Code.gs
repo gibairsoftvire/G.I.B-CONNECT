@@ -22,7 +22,7 @@ function list_(collection,token){const result=[];let page='';do{const r=http_(ba
 function many_(paths,token){if(!paths.length)return {};const r=http_(base_()+':batchGet',{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+token},payload:JSON.stringify({documents:paths.map(p=>'projects/'+GIB.project+'/databases/(default)/documents/'+p)})});if(r.status!==200||!Array.isArray(r.data))throw Error('configuration');const out={};r.data.forEach(item=>{if(item.found){const d=item.found;out[d.name.split('/documents/')[1]]=document_(d);}else if(item.missing)out[item.missing.split('/documents/')[1]]=null;});return out;}
 function set_(path,fields,token){const r=http_(base_()+'/'+path,{method:'patch',contentType:'application/json',headers:{Authorization:'Bearer '+token},payload:JSON.stringify({fields:fields})});if(r.status!==200)throw Error('service');}
 function enabledRole_(a,slots){if(!a||a.enabled!==true)return false;if(a.role==='member'||a.role==='owner')return true;return ['moderator','admin'].includes(a.role)&&['1','2','3','4','5','6'].includes(a.slot)&&slots.some(s=>s._id===a.slot&&s.uid===a._id);}
-function eligible_(a,context){if(!enabledRole_(a,context.slots)||a._id===context.sender)return false;if(context.type!=='general'&&!context.participants.includes(a._id))return false;const p=context.data['preferences/'+a._id];if(p&&p.messages===false)return false;const restriction=context.data['restrictions/'+a._id],dues=context.data['memberships/'+a._id];return context.type==='general'||a.role!=='member'||!restriction||restriction.suspended!==true||!!(dues&&dues.validated===true);}
+function eligible_(a,context){if(!enabledRole_(a,context.slots)||a._id===context.sender)return false;if(context.type!=='general'&&!context.participants.includes(a._id))return false;const restriction=context.data['restrictions/'+a._id],dues=context.data['memberships/'+a._id];return context.type==='general'||a.role!=='member'||!restriction||restriction.suspended!==true||!!(dues&&dues.validated===true);}
 function dispatch_(body){
  const validId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,300}$/.test(id);
  if(!body||typeof body.idToken!=='string'||body.idToken.length>7000||!(body.collection?Object.prototype.hasOwnProperty.call(PUBLICATIONS,body.collection)&&validId(body.id):validId(body.conversationId)&&validId(body.messageId)))throw Error('request');
@@ -42,7 +42,7 @@ function sendVerified_(body,sender,conversation,message){
  const token=oauth_(),access=list_('access',token),slots=list_('moderators',token);
  const senderAccess=access.find(a=>a._id===sender);if(!enabledRole_(senderAccess,slots))throw Error('denied');
  const candidates=access.filter(a=>a._id!==sender&&(conversation.type==='general'||(conversation.participants||[]).includes(a._id)));
- const paths=['restrictions/'+sender,'memberships/'+sender];candidates.forEach(a=>['preferences','restrictions','memberships'].forEach(c=>paths.push(c+'/'+a._id)));const data=many_(paths,token);
+ const paths=['restrictions/'+sender,'memberships/'+sender];candidates.forEach(a=>['restrictions','memberships'].forEach(c=>paths.push(c+'/'+a._id)));const data=many_(paths,token);
  if(conversation.type!=='general'&&senderAccess.role==='member'&&data['restrictions/'+sender]?.suspended===true&&data['memberships/'+sender]?.validated!==true)throw Error('denied');
  const context={sender:sender,type:conversation.type,participants:conversation.participants||[],slots:slots,data:data};
  const allowed=new Set(candidates.filter(a=>eligible_(a,context)).map(a=>a._id));
@@ -104,9 +104,9 @@ function sendPublication_(collection,d,sender,token){
  if(d.deleted||d.deleting||(collection==='conversations'&&d.type!=='group'))return {ok:true,accepted:0};
  const slots=list_('moderators',token),access=list_('access',token), restricted=['polls','events','conversations'].includes(collection);
  const candidates=access.filter(a=>enabledRole_(a,slots)&&a._id!==sender&&(collection!=='conversations'||(d.participants||[]).includes(a._id)));
- const paths=[];candidates.forEach(a=>['preferences','restrictions','memberships'].forEach(c=>paths.push(c+'/'+a._id)));const data=many_(paths,token);
- const pref=collection==='conversations'?'groups':'events';
- const allowed=new Set(candidates.filter(a=>data['preferences/'+a._id]?.[pref]!==false&&(!restricted||a.role!=='member'||data['restrictions/'+a._id]?.suspended!==true||data['memberships/'+a._id]?.validated===true)).map(a=>a._id));
+ const paths=[];candidates.forEach(a=>['restrictions','memberships'].forEach(c=>paths.push(c+'/'+a._id)));const data=many_(paths,token);
+ 
+ const allowed=new Set(candidates.filter(a=>(!restricted||a.role!=='member'||data['restrictions/'+a._id]?.suspended!==true||data['memberships/'+a._id]?.validated===true)).map(a=>a._id));
  const devices=list_('pushDevices',token).filter(x=>allowed.has(x.uid)&&typeof x.token==='string'&&x._id===digest_(x.token));
  const deliveryId=digest_('publication/'+collection+'/'+d._id),path='pushDeliveries/'+deliveryId;
  const lock=LockService.getScriptLock();if(!lock.tryLock(8000))throw Error('busy');
